@@ -306,6 +306,24 @@ ol.steps b{font-weight:600;color:var(--ink)}
 .bill-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
   margin-top:12px;padding-top:12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--muted)}
 .bill-total b{font-size:15px;font-weight:600;color:var(--expense);font-variant-numeric:tabular-nums}
+/* 선결제 — 여러 청구를 골라 한 번에 '낸 것'으로 기록 */
+#bill-card h2.bill-h2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-toggle{padding:5px 11px;font-size:12px;letter-spacing:0;text-transform:none;flex-shrink:0}
+.pp-toggle.on{border-color:var(--accent);color:var(--accent)}
+.bill-head .ck{flex-shrink:0;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line2);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:transparent;
+  background:var(--surface)}
+.bill.pick .bill-head .ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bill.pick .bill-head{background:var(--accent-soft)}
+.pp-panel{margin-top:12px;padding:12px;border-radius:var(--r-sm);background:var(--surface2);
+  display:flex;flex-direction:column;gap:10px}
+.pp-panel .pp-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pp-panel .lb{font-size:11.5px;color:var(--muted);flex-shrink:0;min-width:52px}
+.pp-panel select,.pp-panel input[type=date]{flex:1 1 150px;min-width:0;width:auto;padding:7px 9px;font-size:13px}
+.pp-panel .pp-all{padding:6px 11px;font-size:12px}
+.pp-panel .pp-sum{font-size:12px;color:var(--muted);flex:1}
+.pp-panel .pp-sum b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pp-panel .pp-note{font-size:11px;color:var(--faint);margin:0}
 .bs-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .bs-row:last-child{border-bottom:none}
 .bs-row .nm{flex:1 1 130px;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1073,7 +1091,7 @@ if ('serviceWorker' in navigator)
         <div class="dleg" id="de-pie-leg"></div></div>
       </div>
       <div class="card" id="bill-card">
-        <h2>카드 결제 예정</h2>
+        <h2 class="bill-h2">카드 결제 예정<button type="button" class="btn-ghost pp-toggle hidden" id="pp-toggle">선결제</button></h2>
         <p class="hint">쓴 날 기준으로 기록하고, 실제로 빠져나갈 날짜를 여기서 봅니다.</p>
         <div id="bill-list"></div>
       </div>
@@ -3280,11 +3298,72 @@ function useMonthLabel(g){
   const f = m => (+m.slice(5))+'월';
   return ms.length === 1 ? f(ms[0]) : f(ms[0])+'~'+f(ms[ms.length-1]);
 }
+/* 선결제 고르기 상태 — 키는 '카드|결제일' */
+let ppMode = false, ppPick = new Set();
+let ppPanelFrom = null, ppPanelDate = null;   /* 패널을 다시 그려도 고른 계좌·날짜가 유지되게 */
+function ppFromSaved(){ try { return localStorage.getItem('ms-pp-from') || null; } catch(e){ return null; } }
+function ppFromSave(v){ try { localStorage.setItem('ms-pp-from', v); } catch(e){} }
+/* 카드값은 결제일이 이른 것부터 갚아진다(billGroups 참고).
+   그래서 늦은 회차를 고르면 같은 카드의 앞 회차도 같이 고르고, 앞 회차를 풀면 뒤 회차도 푼다 */
+function ppToggle(groups, g){
+  const k = g.card+'|'+g.due;
+  const same = groups.filter(x=>x.card===g.card);
+  if (ppPick.has(k)) same.filter(x=>x.due>=g.due).forEach(x=>ppPick.delete(x.card+'|'+x.due));
+  else same.filter(x=>x.due<=g.due).forEach(x=>ppPick.add(x.card+'|'+x.due));
+}
+$('pp-toggle').addEventListener('click', ()=>{
+  ppMode = !ppMode; ppPick = new Set(); ppPanelFrom = null; ppPanelDate = null; renderBills();
+});
+function ppCommit(groups){
+  const from = $('pp-from').value, date = $('pp-date').value;
+  if (!from){ toast('출금 계좌를 골라 주세요'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('날짜를 확인해 주세요'); return; }
+  const picked = groups.filter(g=>ppPick.has(g.card+'|'+g.due));
+  if (!picked.length){ toast('선결제할 청구를 골라 주세요'); return; }
+  if (picked.some(g=>g.card===from)){ toast('출금 계좌와 카드가 같아요'); return; }
+  /* 카드마다 이체 한 건 — 내역에서 보기 편하고, 갚는 순서는 앱이 알아서 맞춘다 */
+  const byCard = {};
+  picked.forEach(g=>{ (byCard[g.card] = byCard[g.card] || []).push(g); });
+  const made = [];
+  Object.keys(byCard).forEach(card=>{
+    const gs = byCard[card].sort((a,b)=>a.due.localeCompare(b.due));
+    const amount = gs.reduce((a,g)=>a+g.sum, 0);
+    if (amount <= 0) return;
+    const f = d => (+d.slice(5,7))+'/'+(+d.slice(8));
+    const item = {
+      id: uid(), date, type:'transfer', amount,
+      from, to: card,
+      category: isSaving(card) ? '저축' : '계좌이체', sub:'',
+      method: from, methodGroup: '계좌이체',
+      title: card+' 선결제',
+      memo: gs.map(g=>f(g.due)+' 결제분').join(', '),
+      fixed:false
+    };
+    state.entries.push(item);
+    recordOp({t:'entry', e:item});
+    made.push(item);
+  });
+  if (!made.length) return;
+  state.entries.sort((a,b)=> a.date<b.date?-1:a.date>b.date?1:0);
+  ppFromSave(from);
+  ppMode = false; ppPick = new Set();
+  const tot = made.reduce((a,e)=>a+e.amount, 0);
+  toast('카드 '+made.length+'장 · '+won(tot)+' 선결제로 기록했어요');
+  renderAll();
+  scheduleSave();
+}
 function renderBills(){
   invalidateCaches();
   const el = $('bill-list');
   const groups = billGroups();
   el.innerHTML = '';
+  $('pp-toggle').classList.toggle('hidden', !groups.length && !ppMode);
+  $('pp-toggle').classList.toggle('on', ppMode);
+  $('pp-toggle').textContent = ppMode ? '취소' : '선결제';
+  /* 사라진 청구(이미 결제일 지남 등)는 고른 목록에서도 뺀다 */
+  const live = new Set(groups.map(g=>g.card+'|'+g.due));
+  [...ppPick].forEach(k=>{ if (!live.has(k)) ppPick.delete(k); });
+  if (!groups.length) ppMode = false;
   if (!creditCards().length){
     el.innerHTML = '<div class="empty">관리 탭에서 신용카드를 등록하면 계산돼요</div>';
     return;
@@ -3297,18 +3376,24 @@ function renderBills(){
   groups.forEach(g=>{
     const dd = new Date(g.due+'T00:00:00');
     const days = Math.round((dd - new Date(today+'T00:00:00')) / 86400000);
-    const open = billOpen === g.card+'|'+g.due;
+    const key = g.card+'|'+g.due;
+    const open = !ppMode && billOpen === key;
+    const pick = ppMode && ppPick.has(key);
     const box = document.createElement('div');
-    box.className = 'bill' + (days <= 7 ? ' soon' : '');
+    box.className = 'bill' + (days <= 7 ? ' soon' : '') + (pick ? ' pick' : '');
     const head = document.createElement('button'); head.className='bill-head';
+    if (ppMode){ head.setAttribute('role','checkbox'); head.setAttribute('aria-checked', pick?'true':'false'); }
     head.innerHTML =
-      '<span class="tw">'+(open?'▼':'▶')+'</span>'+
+      (ppMode ? '<span class="ck">✓</span>' : '<span class="tw">'+(open?'▼':'▶')+'</span>')+
       '<span class="when num"><b>'+(dd.getMonth()+1)+'/'+dd.getDate()+'</b>'+
         (days===0?'오늘':days===1?'내일':days+'일 뒤')+'</span>'+
       '<span class="nm">'+esc(g.card)+
         '<span>'+useMonthLabel(g)+' 사용 '+g.items.length+'건</span></span>'+
       '<span class="amt num">'+won(g.sum)+'</span>';
-    head.addEventListener('click', ()=>{ billOpen = open ? null : g.card+'|'+g.due; renderBills(); });
+    head.addEventListener('click', ()=>{
+      if (ppMode){ ppToggle(groups, g); renderBills(); return; }
+      billOpen = open ? null : key; renderBills();
+    });
     box.appendChild(head);
     if (open){
       const body = document.createElement('div'); body.className='bill-body';
@@ -3322,7 +3407,39 @@ function renderBills(){
   const t = document.createElement('div'); t.className='bill-total';
   t.innerHTML = '<span>앞으로 빠져나갈 카드값</span><b>'+won(tot)+'</b>';
   el.appendChild(t);
+  if (ppMode) renderPrepayPanel(el, groups);
 }
+function renderPrepayPanel(el, groups){
+  const picked = groups.filter(g=>ppPick.has(g.card+'|'+g.due));
+  const sum = picked.reduce((a,g)=>a+g.sum, 0);
+  const cards = new Set(picked.map(g=>g.card)).size;
+  const allOn = picked.length === groups.length;
+  const p = document.createElement('div'); p.className = 'pp-panel';
+  p.innerHTML =
+    '<div class="pp-row"><button type="button" class="btn-ghost pp-all">'+(allOn?'모두 해제':'모두 선택')+'</button>'+
+      '<span class="pp-sum">'+(picked.length ? picked.length+'건 · 카드 '+cards+'장 · <b>'+won(sum)+'</b>' : '미리 낸 청구를 눌러 고르세요')+'</span></div>'+
+    '<div class="pp-row"><span class="lb">출금 계좌</span><select id="pp-from" aria-label="출금 계좌"></select></div>'+
+    '<div class="pp-row"><span class="lb">낸 날짜</span><input type="date" id="pp-date" aria-label="선결제한 날짜"></div>'+
+    '<p class="pp-note">카드마다 이체 한 건씩 기록돼요. 금액이 다르면 기록 후 내역에서 고칠 수 있어요.</p>'+
+    '<button type="button" class="btn-primary" id="pp-go"'+(picked.length?'':' disabled')+'>'+
+      (picked.length ? won(sum)+' 선결제로 기록' : '선결제로 기록')+'</button>';
+  el.appendChild(p);
+  const sel = $('pp-from');
+  /* 카드(부채)가 아닌 계좌를 먼저 고른다 */
+  const saved = ppFromSaved();
+  const assetFirst = (state.assets||[]).filter(gr=>gr.kind!=='debt').flatMap(gr=>gr.items.map(i=>i.name))[0];
+  fillAccountSelect(sel, ppPanelFrom || saved || assetFirst);
+  sel.addEventListener('change', ()=>{ ppPanelFrom = sel.value; });
+  ppPanelFrom = sel.value;
+  const d = $('pp-date'); d.value = ppPanelDate || todayStr();
+  d.addEventListener('change', ()=>{ ppPanelDate = d.value; });
+  p.querySelector('.pp-all').addEventListener('click', ()=>{
+    if (allOn) ppPick = new Set(); else groups.forEach(g=>ppPick.add(g.card+'|'+g.due));
+    renderBills();
+  });
+  $('pp-go').addEventListener('click', ()=>ppCommit(groups));
+}
+
 
 /* 관리 탭 — 카드별 결제일·사용기간 */
 function renderBillSetup(){
