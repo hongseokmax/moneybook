@@ -3256,14 +3256,21 @@ function billGroups(){
   const all = Object.values(byKey)
     .sort((a,b)=> a.due===b.due ? b.sum-a.sum : a.due.localeCompare(b.due));
   /* 카드 계좌로 들어온 이체 = 카드값 납부.
-     결제일이 지난 청구는 이미 나간 것으로 보므로, 그만큼 쓰고 남은 돈만 앞당겨 차감한다 */
-  const paid = {}, past = {};
+     날짜 순서대로 따진다: 낸 돈은 그 뒤에 오는 결제일의 청구부터 갚는다.
+     결제일이 지난 청구는 모자란 만큼 자동이체로 나간 것으로 본다 —
+     자동이체를 따로 적지 않는 경우가 많아서, 지난 청구 합계로 선결제를 깎으면 안 된다 */
+  const ev = [];
   state.entries.forEach(e=>{
-    if (e.type==='transfer' && e.to && cards.includes(e.to)) paid[e.to] = (paid[e.to]||0) + (+e.amount||0);
+    if (e.type==='transfer' && e.to && cards.includes(e.to) && e.date)
+      ev.push({ d:e.date, k:0, card:e.to, amt:+e.amount||0 });
   });
-  all.forEach(g=>{ if (g.due < today) past[g.card] = (past[g.card]||0) + g.sum; });
+  all.forEach(g=>{ if (g.due < today) ev.push({ d:g.due, k:1, card:g.card, amt:g.sum }); });
+  ev.sort((a,b)=> a.d===b.d ? a.k-b.k : a.d.localeCompare(b.d));   /* 같은 날이면 낸 돈 먼저 */
   const credit = {};
-  cards.forEach(c=>{ credit[c] = Math.max(0, (paid[c]||0) - (past[c]||0)); });
+  ev.forEach(x=>{
+    const c = credit[x.card] || 0;
+    credit[x.card] = x.k===0 ? c + x.amt : Math.max(0, c - x.amt);
+  });
   const out = [];
   all.forEach(g=>{
     if (g.due < today) return;                  /* 이미 나간 건 뺀다 */
