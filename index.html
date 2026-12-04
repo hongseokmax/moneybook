@@ -948,6 +948,70 @@ select.pick.ph{color:var(--faint)}
   .cal .cell .tr{font-size:11.5px}
   .cal .cell .tr.w6{font-size:10.5px} .cal .cell .tr.w7{font-size:10px} .cal .cell .tr.w8{font-size:9.5px}
 }
+
+/* ══ 다듬기 (2026-12): 글씨 대비·누르는 영역·눌림 반응·줄바꿈 ══
+   기존 규칙은 그대로 두고 맨 뒤에서 덮어쓴다. 지우면 이전 모습으로 돌아간다. */
+
+/* 1) 연한 글씨 대비 — 흰 바탕에서 읽히도록 한 단계씩 진하게 */
+:root{ --muted:#6B7684; --faint:#8B95A1; --line:#EDEFF2 }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --muted:#9AA4B0; --faint:#7D8794 }
+}
+:root[data-theme="dark"]{ --muted:#9AA4B0; --faint:#7D8794 }
+input::placeholder{color:var(--faint)}
+
+/* 2) 너무 작은 글씨 키우기 (달력 칸·차트 안 글씨는 공간 때문에 그대로) */
+.sum-head .lbl .sub,.sum-cash .ck .sub,.ag-head .cnt,.rp-legend,.trend .ml,
+.pace .pl .k,.legend,.day-head,.bar-row .bd,.hero .dlt,.pace .pl .s,.pace-bar .bl2,
+.bill-head .nm span,.entry .cat{font-size:11.5px}
+.kd{font-size:11px;padding:1px 6px}
+table.rp thead th{font-size:11px}
+.cal-dow span{font-size:12.5px}
+nav button{font-size:11.5px}
+
+/* 3) 누르는 영역 44px — 눈에 보이는 크기는 그대로, 터치 영역만 넓힌다 */
+.month-nav button,.sheet-head .close,.ar-row .act,.mg-row .act,.lf-search .clr,
+.entry .x,.mrow .x{position:relative}
+.month-nav button::after,.sheet-head .close::after,.ar-row .act::after,.mg-row .act::after,
+.lf-search .clr::after,.entry .x::after,.mrow .x::after{
+  content:'';position:absolute;top:50%;left:50%;width:max(100%,44px);height:max(100%,44px);
+  transform:translate(-50%,-50%)}
+.month-nav button{width:36px;height:36px}
+.sheet-head .close{width:36px;height:36px}
+.chip{min-height:40px}
+.chips.sub .chip{min-height:36px}
+.btn-ghost{min-height:40px}
+.seg button{min-height:42px}
+
+/* 4) 눌림 반응 + 변하는 속성만 전환 (transition:all 제거) */
+.seg button{transition:background-color .15s ease-out,color .15s ease-out,box-shadow .15s ease-out}
+.chip{transition:background-color .15s ease-out,color .15s ease-out,transform .12s ease-out}
+.btn-ghost{transition:background-color .15s ease-out,color .15s ease-out,transform .12s ease-out}
+.btn-primary{transition:opacity .15s ease-out,transform .12s ease-out}
+.fab{transition:transform .12s ease-out,box-shadow .2s ease-out}
+nav button{transition:color .15s ease-out,background-color .15s ease-out,transform .12s ease-out}
+.entry,.tp-row,.cal .cell .d{transition:background-color .15s ease-out}
+.cal .cell{transition:background-color .15s ease-out,transform .12s ease-out}
+@media (hover:hover){ .entry:hover,.tp-row:hover{background:var(--surface2)} }
+.btn-primary:active,.btn-ghost:active,.chip:active,.fab:active,.seg button:active{transform:scale(.97)}
+nav button:active{transform:scale(.94)}
+.cal .cell:not(.pad):active{transform:scale(.95)}
+button:focus-visible,.chip:focus-visible,.cal .cell:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+
+/* 5) 줄바꿈 — 제목은 균형 있게, 짧은 설명은 한 글자만 남지 않게 */
+h1,h2,h3,.sheet-head .st,.day-card-head .dt,.rp-head h2{text-wrap:balance}
+.note-card,.edit-banner,.trf-note,.hint,.st-note,.bs-note,.pp-note,.empty,.rp-empty{text-wrap:pretty}
+.num,.amt,.val,.cv,.bal,.sum-mini b,.sum-legs .v,.cal-foot b{font-variant-numeric:tabular-nums}
+
+/* 6) 깊이 — 떠 있는 것만 겹 그림자, 구역은 띠로 */
+.fab{box-shadow:0 1px 2px rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.16)}
+#sheet{box-shadow:0 -1px 0 rgba(0,0,0,.04),0 -12px 40px rgba(0,0,0,.16)}
+.seg button.on-exp,.seg button.on-inc,.seg button.on-trf{
+  box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.1)}
+nav{border-top-color:var(--line2)}
+.hero{box-shadow:none}
+.cal .cell.today .d{box-shadow:0 1px 3px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
