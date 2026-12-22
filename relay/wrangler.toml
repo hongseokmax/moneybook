@@ -1,0 +1,10 @@
+name = "moneybook-relay"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://hongseokmax.github.io"
+
+# 비밀값은 여기 적지 않는다. NOTION_TOKEN, APP_KEY, DS_TASKS, DS_EVENTS 는
+#   npx wrangler secret put 이름
+# 으로 서버에 직접 넣는다.

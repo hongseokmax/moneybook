@@ -1156,6 +1156,7 @@ nav button.on{background:var(--mint);color:var(--accent);font-weight:700}
 /* 넓은 화면: 위 요약도 아래 본문과 같은 폭·같은 끝선으로 늘어난다 */
 @media (min-width: 900px){ header{padding-inline:16px} #tab-report,#tab-manage{max-width:none} }
 </style>
+<link rel="stylesheet" href="saeyeok.css">
 </head>
 <body>
 <script>
@@ -4964,5 +4965,7 @@ if (ops.length) toast('아직 못 올린 변경 ' + ops.length + '건이 있어�
 if (ui.toast){ toast(ui.toast); delete ui.toast; }
 })();
 </script>
+<!-- 사역 화면. 이 줄이 없거나 고장 나도 가계부는 그대로 돈다 -->
+<script src="saeyeok.js" defer></script>
 </body>
 </html>
