@@ -1,5 +1,5 @@
 /* 오프라인에서도 열리게 — 앱 파일만 담아 둔다. 장부는 기기 안(IndexedDB)에 있다. */
-const CACHE = 'moneybook-v2';
+const CACHE = 'moneybook-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest',
                './pret-r.woff2', './pret-b.woff2',
                './icon-180.png', './icon-192.png', './icon-512.png'];

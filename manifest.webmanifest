@@ -9,8 +9,8 @@
  "orientation": "any",
  "lang": "ko",
  "dir": "ltr",
- "background_color": "#FFFFFF",
- "theme_color": "#191F28",
+ "background_color": "#F3F7F5",
+ "theme_color": "#F3F7F5",
  "icons": [
   {
    "src": "icon-192.png",
