@@ -1,16 +1,16 @@
 {
  "id": "/moneybook/",
- "name": "머니수첩",
- "short_name": "머니수첩",
- "description": "개인 가계부 — 달력 입력, 자산·부채, 월별 통계, 연간 보고서",
+ "name": "차곡",
+ "short_name": "차곡",
+ "description": "개인 가계부와 할 일·일정 — 달력 입력, 자산·부채, 월별 통계, 연간 보고서",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
  "lang": "ko",
  "dir": "ltr",
- "background_color": "#F3F7F5",
- "theme_color": "#F3F7F5",
+ "background_color": "#F5F6FA",
+ "theme_color": "#F5F6FA",
  "icons": [
   {
    "src": "icon-192.png",

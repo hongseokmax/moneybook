@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
-<title>머니수첩</title>
+<title>차곡</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="개인 가계부 — 달력 입력, 자산·부채, 월별 통계, 연간 보고서">
-<meta name="theme-color" content="#F3F7F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F6FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12141C" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <!-- iOS·macOS Safari 는 매니페스트 없이 이 태그들로 앱처럼 띄운다 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="머니수첩">
-<meta name="application-name" content="머니수첩">
+<meta name="apple-mobile-web-app-title" content="차곡">
+<meta name="application-name" content="차곡">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -658,7 +658,7 @@ nav button.on::before{content:'';position:absolute;top:0;left:22%;right:22%;
   nav button.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
   nav button.on::before{top:14px;bottom:14px;left:0;right:auto;width:2px;height:auto}
   /* 메뉴 위쪽 빈 자리에 앱 이름을 얹는다 */
-  nav::before{content:'머니수첩';position:absolute;top:26px;left:26px;
+  nav::before{content:'차곡';position:absolute;top:26px;left:26px;
       font-size:15px;font-weight:600;color:var(--ink);letter-spacing:.01em}
   body.sheet-open nav{transform:none;pointer-events:auto}
 
@@ -1015,23 +1015,23 @@ nav{border-top-color:var(--line2)}
 
 /* ══ 합친 디자인 (2026-12-22): 민트·초록, 둥근 카드, 크고 또렷한 금액 ══
    맨 뒤에서 덮어쓴다. */
-:root{--paper:#F3F7F5;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#EDF3F0;--surface3:#DCE5E1;
---ink:#15211E;--ink2:#3F4D47;--muted:#53615B;--faint:#66736E;--line:#E3EAE7;--line2:#D5DFDA;
---accent:#08705A;--accent-ink:#FFFFFF;--accent-soft:#DCF2EA;--mint:#DCF2EA;--track:#B7DDCF;--sel:#CFEEE2;
---income:#08705A;--expense:#B3303A;--save:#2364A8;--income-soft:#DCF2EA;--expense-soft:#FBEAEA;--danger:#B3303A;--on-c:#FFFFFF;
---card:#0A6B56;--card-sub:#D6F3E8;--card-track:#3D8B79;--card-fill:#D6F3E8;
---c1:#2364A8;--c2:#B25312;--c3:#714BB6;--c4:#08705A;--c5:#AD3F4C;--c6:#6B7873;--lift:0 8px 24px rgba(22,48,41,.07)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--paper:#101614;--bg:#19211E;--surface:#19211E;--surface2:#26302C;--surface3:#34403B;
---ink:#F1F6F3;--ink2:#D0DAD5;--muted:#B2BFB9;--faint:#98A69F;--line:#2B3733;--line2:#38453F;
---accent:#7FDCBD;--accent-ink:#0B1F19;--accent-soft:#17392F;--mint:#17392F;--track:#2F6353;--sel:#24584A;
---income:#7FDCBD;--expense:#FF9EA2;--save:#8BC1FF;--income-soft:#17392F;--expense-soft:#3A2023;--danger:#FF9EA2;--on-c:#0B1F19;
---card:#17493C;--card-sub:#C5EADC;--card-track:#386B5D;--card-fill:#7FDCBD;
+:root{--paper:#F5F6FA;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#ECEEF6;--surface3:#DCE0EC;
+--ink:#181B26;--ink2:#404659;--muted:#565D72;--faint:#6A7187;--line:#E4E7F0;--line2:#D5D9E6;
+--accent:#3D4FA8;--accent-ink:#FFFFFF;--accent-soft:#E6E9F8;--mint:#E6E9F8;--track:#C3CAEC;--sel:#D9DEF6;
+--income:#08705A;--expense:#B3303A;--save:#7D5A00;--income-soft:#DCF2EA;--expense-soft:#FBEAEA;--danger:#B3303A;--on-c:#FFFFFF;
+--card:#3D4FA8;--card-sub:#E6E9F8;--card-track:#6B7AC4;--card-fill:#E6E9F8;
+--c1:#2364A8;--c2:#B25312;--c3:#714BB6;--c4:#08705A;--c5:#AD3F4C;--c6:#6B7873;--lift:0 8px 24px rgba(28,34,70,.07)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--paper:#12141C;--bg:#1B1E29;--surface:#1B1E29;--surface2:#282C3A;--surface3:#373C4D;
+--ink:#F1F3F8;--ink2:#D1D5E1;--muted:#B1B7C8;--faint:#979EB2;--line:#2C3141;--line2:#3A4053;
+--accent:#AEBBFF;--accent-ink:#141833;--accent-soft:#232A4D;--mint:#232A4D;--track:#434E86;--sel:#36407A;
+--income:#7FDCBD;--expense:#FF9EA2;--save:#EBC45F;--income-soft:#17392F;--expense-soft:#3A2023;--danger:#FF9EA2;--on-c:#14161C;
+--card:#2B3566;--card-sub:#D9DEF6;--card-track:#4B5792;--card-fill:#AEBBFF;
 --c1:#8BC1FF;--c2:#F5A35D;--c3:#C9AFFF;--c4:#7FDCBD;--c5:#FFAAA8;--c6:#A3B0AA;--lift:none} }
-:root[data-theme="dark"]{--paper:#101614;--bg:#19211E;--surface:#19211E;--surface2:#26302C;--surface3:#34403B;
---ink:#F1F6F3;--ink2:#D0DAD5;--muted:#B2BFB9;--faint:#98A69F;--line:#2B3733;--line2:#38453F;
---accent:#7FDCBD;--accent-ink:#0B1F19;--accent-soft:#17392F;--mint:#17392F;--track:#2F6353;--sel:#24584A;
---income:#7FDCBD;--expense:#FF9EA2;--save:#8BC1FF;--income-soft:#17392F;--expense-soft:#3A2023;--danger:#FF9EA2;--on-c:#0B1F19;
---card:#17493C;--card-sub:#C5EADC;--card-track:#386B5D;--card-fill:#7FDCBD;
+:root[data-theme="dark"]{--paper:#12141C;--bg:#1B1E29;--surface:#1B1E29;--surface2:#282C3A;--surface3:#373C4D;
+--ink:#F1F3F8;--ink2:#D1D5E1;--muted:#B1B7C8;--faint:#979EB2;--line:#2C3141;--line2:#3A4053;
+--accent:#AEBBFF;--accent-ink:#141833;--accent-soft:#232A4D;--mint:#232A4D;--track:#434E86;--sel:#36407A;
+--income:#7FDCBD;--expense:#FF9EA2;--save:#EBC45F;--income-soft:#17392F;--expense-soft:#3A2023;--danger:#FF9EA2;--on-c:#14161C;
+--card:#2B3566;--card-sub:#D9DEF6;--card-track:#4B5792;--card-fill:#AEBBFF;
 --c1:#8BC1FF;--c2:#F5A35D;--c3:#C9AFFF;--c4:#7FDCBD;--c5:#FFAAA8;--c6:#A3B0AA;--lift:none}
 
 body,.app,header{background:var(--paper)}
@@ -1935,7 +1935,7 @@ async function ghGet(){
   return { doc, sha: j.sha };
 }
 async function ghPut(doc, sha){
-  const body = { message: '머니수첩 ' + new Date().toISOString().slice(0,16).replace('T',' '),
+  const body = { message: '차곡 ' + new Date().toISOString().slice(0,16).replace('T',' '),
                  content: b64encodeUtf8(JSON.stringify(doc)),
                  branch: syncCfg.branch || 'main' };
   if (sha) body.sha = sha;
@@ -4858,10 +4858,10 @@ function offerFile(name, data, ok){
   } catch(e){ toast('내려받지 못했어요'); }
 }
 $('bk-csv').addEventListener('click', ()=>
-  offerFile('머니수첩-내역-'+todayStr()+'.csv', ledgerCsv(),
+  offerFile('차곡-내역-'+todayStr()+'.csv', ledgerCsv(),
             '엑셀에서 열 수 있어요 ('+state.entries.length+'건)'));
 $('bk-json').addEventListener('click', ()=>
-  offerFile('머니수첩-백업-'+todayStr()+'.json', JSON.stringify(state),
+  offerFile('차곡-백업-'+todayStr()+'.json', JSON.stringify(state),
             '백업 파일을 저장했어요'));
 
 $('bk-make').addEventListener('click', ()=>{

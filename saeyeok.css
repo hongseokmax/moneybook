@@ -1,8 +1,8 @@
 /* 사역 화면. 이름은 모두 srv- 로 시작한다 */
-/* 색: 사역 쪽만 남색. 일정은 남색과 헷갈리지 않게 구리색(--save) */
-body.srv-on{--paper:#F5F6FA;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#ECEEF6;--surface3:#DCE0EC;--ink:#181B26;--ink2:#404659;--muted:#565D72;--faint:#6A7187;--line:#E4E7F0;--line2:#D5D9E6;--accent:#3D4FA8;--accent-ink:#FFFFFF;--accent-soft:#E6E9F8;--mint:#E6E9F8;--track:#C3CAEC;--sel:#D9DEF6;--save:#95501A;--on-c:#FFFFFF;--lift:0 8px 24px rgba(28,34,70,.07)}
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body.srv-on{--paper:#12141C;--bg:#1B1E29;--surface:#1B1E29;--surface2:#282C3A;--surface3:#373C4D;--ink:#F1F3F8;--ink2:#D1D5E1;--muted:#B1B7C8;--faint:#979EB2;--line:#2C3141;--line2:#3A4053;--accent:#AEBBFF;--accent-ink:#141833;--accent-soft:#232A4D;--mint:#232A4D;--track:#434E86;--sel:#36407A;--save:#F2B482;--on-c:#14161C;--lift:none} }
-:root[data-theme="dark"] body.srv-on{--paper:#12141C;--bg:#1B1E29;--surface:#1B1E29;--surface2:#282C3A;--surface3:#373C4D;--ink:#F1F3F8;--ink2:#D1D5E1;--muted:#B1B7C8;--faint:#979EB2;--line:#2C3141;--line2:#3A4053;--accent:#AEBBFF;--accent-ink:#141833;--accent-soft:#232A4D;--mint:#232A4D;--track:#434E86;--sel:#36407A;--save:#F2B482;--on-c:#14161C;--lift:none}
+/* 색은 가계부와 같은 남색. 일정만 구리색(--save) */
+body.srv-on{--save:#95501A}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body.srv-on{--save:#F2B482} }
+:root[data-theme="dark"] body.srv-on{--save:#F2B482}
 #srv,#srv-switch{display:none}
 .srv-ready #srv-switch{display:flex;gap:3px;position:relative;z-index:21;width:max-content;border-radius:12px;background:var(--surface2);padding:3px;
   margin:calc(10px + env(safe-area-inset-top,0px)) 16px calc(-4px - env(safe-area-inset-top,0px))}
@@ -130,7 +130,7 @@ body.srv-on{--paper:#F5F6FA;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#ECEEF6;--
   .srv-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
   .srv-cols.srv-month{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}
   .srv-nav{top:0;bottom:0;left:0;transform:none;width:212px;flex-direction:column;align-items:stretch;gap:2px;padding:124px 12px 0;border-top:0;border-right:1px solid var(--line)}
-  .srv-nav::before{content:'머니수첩';position:absolute;top:26px;left:26px;font-size:17px;font-weight:700;color:var(--ink)}
+  .srv-nav::before{content:'차곡';position:absolute;top:26px;left:26px;font-size:17px;font-weight:700;color:var(--ink)}
   .srv-nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:11px;min-height:44px;padding:0 14px;font-size:15px;border-radius:10px}
   .srv-nav svg{width:20px;height:20px}
   .srv-nav .add{order:9;justify-content:center;margin-top:12px}
