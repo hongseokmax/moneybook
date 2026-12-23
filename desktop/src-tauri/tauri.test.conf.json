@@ -1,13 +1,37 @@
 {
   "productName": "차곡 시험",
   "identifier": "io.github.hongseokmax.chagok.test",
-  "build": { "beforeBuildCommand": "node prepare.mjs --test" },
+  "build": {
+    "beforeBuildCommand": "node prepare.mjs --test",
+    "frontendDist": "../dist-test"
+  },
   "app": {
     "windows": [
-      { "label": "main", "title": "차곡 시험", "width": 1180, "height": 820, "minWidth": 380, "minHeight": 600, "center": true }
+      {
+        "label": "main",
+        "title": "차곡 시험",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 600,
+        "center": true
+      }
     ],
     "security": {
-      "csp": { "connect-src": "'self' ipc: http://ipc.localhost http://localhost:8787" }
+      "csp": {
+        "connect-src": "'self' ipc: http://ipc.localhost http://localhost:8787"
+      }
+    }
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "http://localhost:8799/latest.json"
+      ],
+      "dangerousInsecureTransportProtocol": true
     }
   }
 }

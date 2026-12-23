@@ -11,7 +11,15 @@
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "label": "main", "title": "차곡", "width": 1180, "height": 820, "minWidth": 380, "minHeight": 600, "center": true }
+      {
+        "label": "main",
+        "title": "차곡",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 600,
+        "center": true
+      }
     ],
     "security": {
       "csp": {
@@ -25,15 +33,49 @@
         "base-uri": "'none'",
         "form-action": "'self'"
       },
-      "dangerousDisableAssetCspModification": ["style-src"]
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg", "nsis"],
+    "targets": [
+      "app",
+      "dmg",
+      "nsis"
+    ],
     "category": "Finance",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "13.0" },
-    "windows": { "nsis": { "languages": ["Korean"], "installMode": "currentUser" } }
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "13.0"
+    },
+    "windows": {
+      "nsis": {
+        "languages": [
+          "Korean"
+        ],
+        "installMode": "currentUser"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU1OEZFQjI3OTk5NUYzRTQKUldUazg1V1pKK3VQNVJRL2pVR3YzTUNHSnJPWEpZMkFac2plMWxPK3NzZzRwNk02dGlhRkxqaG4K",
+      "endpoints": [
+        "https://github.com/hongseokmax/moneybook/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

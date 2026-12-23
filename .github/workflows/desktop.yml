@@ -1,0 +1,80 @@
+# 차곡 설치 파일(.exe 1개, .dmg 2개)을 만든다.
+# desktop-v1.0.0 같은 태그를 올릴 때만 돈다. 결과는 '초안'으로 올라가고, 사람이 공개해야 앱에 알려진다.
+name: 차곡 설치 파일
+
+on:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, name: mac-silicon, bundles: 'app,dmg' }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: mac-intel, bundles: 'app,dmg' }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows, bundles: nsis }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: 태그와 앱 버전이 같은지 확인
+        run: test "$GITHUB_REF_NAME" = "desktop-v$(node -p "require('./package.json').version")"
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - run: npm ci --ignore-scripts
+      - name: 만들기
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: npx --no-install tauri build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
+      - name: 영어 이름으로 모으기
+        run: node collect.mjs ${{ matrix.target }} ${{ matrix.name }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: desktop/out/
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - run: node desktop/latest.mjs out
+      - name: 초안으로 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag \
+            --title "차곡 ${GITHUB_REF_NAME#desktop-v}" \
+            --notes "윈도우: windows.exe / 실리콘 맥(M1 이후): mac-silicon.dmg / 인텔 맥: mac-intel.dmg"

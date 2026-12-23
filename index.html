@@ -273,6 +273,10 @@ table.rp .tw{font-size:8px;opacity:.5;margin-right:4px}
 ol.steps{margin:0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--ink2)}
 ol.steps li{margin-bottom:3px}
 ol.steps b{font-weight:600;color:var(--ink)}
+#up-bar{position:fixed;z-index:60;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:10px 10px 10px 18px;border-radius:16px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line2);box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:14px}
+#up-bar button{white-space:nowrap;width:auto;margin:0;min-height:40px;padding:0 14px;font-size:14px}
 #install-box .ok{font-size:13px;color:var(--accent);line-height:1.6}
 .sy-form{display:flex;flex-direction:column;gap:9px;margin-top:12px}
 .sy-row{display:flex;align-items:center;gap:10px}
@@ -3362,8 +3366,9 @@ function renderInstall(){
   const el = $('install-box');
   if (!el) return;
   if (DESK){
-    el.innerHTML = '<div class="ok">✓ 설치용 차곡으로 열려 있어요.</div>';
-    DESK.app.getVersion().then(v=>{ el.innerHTML = '<div class="ok">✓ 설치용 차곡 ' + esc(v) + ' 버전이에요.</div>'; }).catch(()=>{});
+    el.innerHTML = '<div class="ok">✓ 설치용 차곡' + (deskVer ? ' ' + esc(deskVer) + ' 버전이에요.' : '으로 열려 있어요.') + '</div>' +
+      '<button class="btn-ghost" id="up-check" style="width:100%;margin-top:12px">새 버전 확인</button>';
+    $('up-check').addEventListener('click', ()=>checkUpdate(true));
     return;
   }
   if (installedNow()){
@@ -3381,6 +3386,62 @@ function renderInstall(){
     try { await p.prompt(); } catch(e){}
     renderInstall();
   });
+}
+
+/* ── 설치용 앱 업데이트 ──
+   알리기만 하고, 단추를 눌러야 설치한다. 웹용은 열 때마다 새 판이 오니 쓰지 않는다. */
+let deskVer = '', upLater = '', upBusy = false, upFailed = false;
+function showUpdate(v){
+  let bar = $('up-bar');
+  if (!bar){ bar = document.createElement('div'); bar.id = 'up-bar'; bar.setAttribute('role','status'); document.body.append(bar); }
+  bar.innerHTML = '<span id="up-msg">새 버전 ' + esc(v) + '이 나왔어요</span>' +
+    '<button class="btn-primary" id="up-go">업데이트</button><button class="btn-ghost" id="up-later">나중에</button>';
+  $('up-later').addEventListener('click', ()=>{ upLater = v; bar.remove(); });
+  $('up-go').addEventListener('click', installUpdate);
+}
+async function checkUpdate(manual){
+  if (upBusy) return;
+  upBusy = true;
+  try {
+    const v = await DESK.core.invoke('check_update');
+    if (v && (manual || v !== upLater)) showUpdate(v);
+    else if (manual) toast('지금이 가장 새 버전이에요');
+  } catch(e){
+    if (manual) toast('새 버전을 확인하지 못했어요 — 인터넷 연결을 확인해 주세요');
+  } finally { upBusy = false; }
+}
+/* 앱이 다시 열리니, 적어 둔 것이 기기에 다 저장된 다음에만 설치한다 */
+async function savedForSure(){
+  clearTimeout(saveTimer);
+  dirty = true;
+  await writeLocal();
+  for (let i = 0; i < 50 && (writing || writeAgain); i++) await new Promise(r=>setTimeout(r, 100));
+  return !dirty && !writing;
+}
+async function installUpdate(){
+  if (upBusy) return;
+  upBusy = true;
+  const say = t=>{ const m = $('up-msg'); if (m) m.textContent = t; };
+  document.querySelectorAll('#up-bar button').forEach(b=>{ b.disabled = true; });
+  try {
+    say('업데이트를 받고 있어요. 끝나면 앱이 다시 열려요.');
+    /* 한 번 실패했으면 받을 파일 정보부터 새로 확인한다 */
+    if (upFailed && !await DESK.core.invoke('check_update')) throw new Error('gone');
+    await DESK.core.invoke('download_update');
+    /* 받는 동안 적은 것까지 남기려고, 저장은 설치 바로 앞에서 한다 */
+    if (!await savedForSure()) throw new Error('save');
+    await DESK.core.invoke('install_update');
+  } catch(e){
+    upFailed = true;
+    say(e && e.message === 'save' ? '장부를 저장하지 못해 업데이트를 멈췄어요' : '업데이트하지 못했어요. 지금 버전은 그대로예요.');
+    document.querySelectorAll('#up-bar button').forEach(b=>{ b.disabled = false; });
+  } finally { upBusy = false; }
+}
+if (DESK){
+  DESK.app.getVersion().then(v=>{ deskVer = v; renderInstall(); }).catch(()=>{});
+  document.querySelectorAll('.card > h2').forEach(h=>{ if (h.textContent === '앱으로 설치') h.textContent = '앱 버전 · 업데이트'; });
+  setTimeout(()=>checkUpdate(false), 5000);
+  setInterval(()=>checkUpdate(false), 12*3600*1000);
 }
 
 /* ── 이체와 저축 ──

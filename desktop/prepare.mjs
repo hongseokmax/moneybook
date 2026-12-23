@@ -3,13 +3,15 @@
    --test 를 붙이면 사역 화면이 이 맥의 가짜 노션(relay/dev.mjs)으로만 가고, 자동 점검이 들어간다. */
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-const web = new URL('../', import.meta.url), dist = new URL('./dist/', import.meta.url);
+const web = new URL('../', import.meta.url), test = process.argv.includes('--test');
+/* 시험용 화면이 실제 앱에 섞이지 않게 폴더를 나눈다 */
+const dist = new URL(test ? './dist-test/' : './dist/', import.meta.url);
 const FILES = ['index.html', 'saeyeok.js', 'saeyeok.css', 'manifest.webmanifest',
   'pret-r.woff2', 'pret-b.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 for (const f of FILES) await cp(new URL(f, web), new URL(f, dist));
-if (process.argv.includes('--test')) {
+if (test) {
   const p = new URL('saeyeok.js', dist), real = /https:\/\/moneybook-relay\.[\w.-]+/g;
   const t = await readFile(p, 'utf8');
   if ((t.match(real) || []).length !== 1) throw new Error('사역 서버 주소를 한 곳에서 찾지 못했어요');
