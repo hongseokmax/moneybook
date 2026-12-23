@@ -1,0 +1,13 @@
+{
+  "productName": "차곡 시험",
+  "identifier": "io.github.hongseokmax.chagok.test",
+  "build": { "beforeBuildCommand": "node prepare.mjs --test" },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "차곡 시험", "width": 1180, "height": 820, "minWidth": 380, "minHeight": 600, "center": true }
+    ],
+    "security": {
+      "csp": { "connect-src": "'self' ipc: http://ipc.localhost http://localhost:8787" }
+    }
+  }
+}

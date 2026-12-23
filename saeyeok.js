@@ -3,7 +3,8 @@
 (function(){
 'use strict';
 /* 중계 서버 주소. 비어 있으면 사역 단추 자체가 나오지 않는다 */
-const RELAY = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://moneybook-relay.notion-ics.workers.dev';
+/* 맥용 설치 앱의 주소도 tauri://localhost 라서, 앱이 아닐 때만 시험 서버로 간다 */
+const RELAY = location.hostname === 'localhost' && !window.__TAURI__ ? 'http://localhost:8787' : 'https://moneybook-relay.notion-ics.workers.dev';
 if (!RELAY) return;
 
 const K = { key:'srv-key', mode:'srv-mode', cache:'srv-cache', view:'srv-view' };

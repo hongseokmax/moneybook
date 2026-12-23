@@ -1,0 +1,13 @@
+{
+  "name": "chagok-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "tauri": "tauri",
+    "build": "tauri build",
+    "build:test": "tauri build --debug --bundles app --config src-tauri/tauri.test.conf.json"
+  },
+  "devDependencies": { "@tauri-apps/cli": "2.13.1" }
+}

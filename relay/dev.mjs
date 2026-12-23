@@ -1,5 +1,6 @@
 /* 내 컴퓨터에서만 쓰는 시험 서버: 앱(8765) + 중계 서버(8787, 가짜 노션).
-   node relay/dev.mjs   — 접속 암호는 아래 DEV_KEY */
+   node relay/dev.mjs   — 접속 암호는 아래 DEV_KEY
+   설치용 앱을 시험할 때: DEV_ORIGIN=tauri://localhost node relay/dev.mjs */
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname } from 'node:path';
@@ -9,7 +10,7 @@ import { fakeNotion, T, E } from './fake-notion.mjs';
 const DEV_KEY = 'test-only-key-for-local-preview-0000';
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const n = fakeNotion();
-const env = { NOTION_TOKEN: 'fake', APP_KEY: DEV_KEY, DS_TASKS: T, DS_EVENTS: E, ALLOWED_ORIGIN: 'http://localhost:8765', NOTION_FETCH: n.call };
+const env = { NOTION_TOKEN: 'fake', APP_KEY: DEV_KEY, DS_TASKS: T, DS_EVENTS: E, ALLOWED_ORIGIN: process.env.DEV_ORIGIN || 'http://localhost:8765', NOTION_FETCH: n.call };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 http.createServer(async (q, s) => {

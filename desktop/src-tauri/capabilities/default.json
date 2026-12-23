@@ -1,0 +1,15 @@
+{
+  "identifier": "default",
+  "description": "차곡 창이 쓸 수 있는 기능. 바깥 링크는 노션만 연다.",
+  "windows": ["main"],
+  "permissions": [
+    "core:app:allow-version",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://notion.so/*" }, { "url": "https://*.notion.so/*" },
+        { "url": "https://notion.com/*" }, { "url": "https://*.notion.com/*" }
+      ]
+    }
+  ]
+}
