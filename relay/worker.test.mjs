@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker, { moveDate } from './worker.mjs';
 import { fakeNotion, T, E, kday } from './fake-notion.mjs';
 
@@ -33,6 +34,27 @@ test('다른 사이트는 거절, 앱 주소의 사전 확인은 통과', async 
   assert.equal(n.log.length, 0);
   const pre = await go('OPTIONS', '/v1/data', undefined, { Authorization: '' });
   assert.equal(pre.status, 204); assert.equal(pre.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+});
+test('웹과 설치용 앱 주소만 받고, 비슷한 주소는 거절', async () => {
+  const { go, n, env } = setup();
+  const three = ['https://hongseokmax.github.io', 'tauri://localhost', 'http://tauri.localhost'];
+  /* 실제 서버에 올라가는 설정 그대로 시험한다 */
+  env.ALLOWED_ORIGIN = readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8').match(/^ALLOWED_ORIGIN = "(.*)"$/m)[1];
+  for (const o of three) {
+    const pre = await go('OPTIONS', '/v1/data', undefined, { Origin: o, Authorization: '' });
+    assert.equal(pre.status, 204); assert.equal(pre.headers.get('Access-Control-Allow-Origin'), o);
+    const r = await go('GET', range, undefined, { Origin: o });
+    assert.equal(r.status, 200); assert.equal(r.headers.get('Access-Control-Allow-Origin'), o);
+    assert.equal((await go('GET', range, undefined, { Origin: o, Authorization: 'Bearer wrong' })).status, 401);
+  }
+  const before = n.log.length;
+  for (const o of ['https://tauri.localhost', 'http://localhost', 'http://localhost:8765', 'tauri://evil', 'http://tauri.localhost.evil.test',
+    'https://hongseokmax.github.io.evil.test', 'null', env.ALLOWED_ORIGIN]) {
+    const r = await go('GET', range, undefined, { Origin: o });
+    assert.equal(r.status, 403, o); assert.equal(r.headers.get('Access-Control-Allow-Origin'), null);
+  }
+  env.ALLOWED_ORIGIN = ''; assert.equal((await go('GET', range)).status, 403);
+  assert.equal(n.log.length, before);
 });
 test('밀린 일과 날짜 없는 일은 open=1 일 때만', async () => {
   const { go } = setup();

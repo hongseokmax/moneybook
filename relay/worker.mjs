@@ -4,7 +4,7 @@
      APP_KEY       기기에 넣는 접속 암호 (비밀값, 32자 이상)
      DS_TASKS      할 일 표 번호         (비밀값으로 넣는다)
      DS_EVENTS     일정 표 번호          (비밀값으로 넣는다)
-     ALLOWED_ORIGIN 앱 주소
+     ALLOWED_ORIGIN 앱 주소. 여럿이면 쉼표로 잇는다 (웹, 맥 설치용 앱, 윈도우 설치용 앱)
    지우기는 일부러 만들지 않았다. */
 
 const API = 'https://api.notion.com/v1';
@@ -247,7 +247,8 @@ export default {
     const origin = req.headers.get('Origin');
     const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
                    'X-Content-Type-Options': 'nosniff', 'Vary': 'Origin' };
-    if (origin && origin !== env.ALLOWED_ORIGIN)
+    const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (origin && !allowed.includes(origin))
       return new Response('{"error":"bad_origin"}', { status: 403, headers: head });
     if (origin) head['Access-Control-Allow-Origin'] = origin;
     if (req.method === 'OPTIONS')
