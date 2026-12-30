@@ -290,6 +290,24 @@ ol.steps b{font-weight:600;color:var(--ink)}
 #sy-state b{font-weight:600}
 #sy-state .warn{color:var(--warn)}
 
+/* 카드 알림 자동 입력 */
+#al-box{margin-bottom:18px}
+#al-box h2{margin-bottom:4px}
+#al-set{overflow:hidden}
+#al-set .hint{margin:4px 0 10px}
+#al-set .btn-ghost + .hint{margin-top:12px}
+.al-row{padding:14px 0;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:8px}
+.al-row p{margin:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.al-top{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.al-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.al-two input,.al-two select{width:100%;min-width:0;font-size:16px}
+.al-two [data-f="amt"]{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.al-btns{display:flex;gap:8px}
+.al-btns button{flex:1;min-height:44px;padding:10px}
+.al-row .al-warn{color:var(--warn);font-size:13px}
+.al-row .al-raw{white-space:pre-wrap;font-size:13px;color:var(--ink2);background:var(--surface2);border-radius:var(--r-sm);padding:10px 12px}
+.al-all{width:100%;min-height:44px}
+#al-text{width:100%;height:92px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--surface);color:var(--ink)}
 /* 카드 결제 예정 */
 .bill{border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:8px;overflow:hidden}
 .bill:last-child{margin-bottom:0}
@@ -1206,6 +1224,8 @@ if ('serviceWorker' in navigator && !window.__TAURI__)
     </div>
 
   <main>
+    <!-- 카드 알림으로 담긴 것 -->
+    <div class="card hidden" id="al-box" role="region" aria-label="확인할 내역"></div>
     <!-- 입력 -->
     <section id="tab-input">
       <div class="in-left">
@@ -1444,6 +1464,13 @@ if ('serviceWorker' in navigator && !window.__TAURI__)
         <div id="bill-setup"></div>
       </div>
       <div class="card">
+        <h2>카드 알림 자동 입력</h2>
+        <div id="al-set"></div>
+        <p class="hint">카드 문자를 복사해 여기에 붙여 넣어도 담을 수 있어요.</p>
+        <textarea id="al-text" aria-label="카드 알림 글" spellcheck="false" placeholder="카드 결제 문자를 붙여 넣으세요"></textarea>
+        <button class="btn-ghost" id="al-read" style="width:100%;margin-top:8px">읽어서 담기</button>
+      </div>
+      <div class="card">
         <h2>기기 맞추기</h2>
         <p class="hint" id="sy-note">아이폰·맥·윈도우가 같은 장부를 보게 합니다.</p>
         <div id="sy-state"></div>
@@ -1547,9 +1574,12 @@ if ('serviceWorker' in navigator && !window.__TAURI__)
 </div>
 <div id="toast" role="status"></div>
 
+<!-- 카드 알림 읽기. 이 줄이 없거나 고장 나도 가계부는 그대로 돈다 -->
+<script src="cards.js"></script>
 <script>
 (async function(){
 'use strict';
+const CARDS = window.chagokCards || null;
 /* ── 저장 ──
    기기 안(IndexedDB)에 바로 쓴다. 화면이 새로 뜨지 않으니 입력이 끊기지 않는다.
    그다음 깃허브의 비공개 파일 하나로 기기끼리 맞춘다. */
@@ -1852,6 +1882,8 @@ function applyOps(list){
       const before = state.entries.length;
       state.entries = state.entries.filter(e=>e.id!==op.id);
       if (state.entries.length !== before) n++;
+    } else if (op.t === 'alert'){
+      if (CARDS && op.a && op.a.id){ CARDS.put(state, op.a); CARDS.prune(state); n++; }
     } else if (op.t === 'mark'){
       const g = (state.assets||[]).find(x=>x.name===op.g);
       const it = g && g.items.find(x=>x.name===op.n);
@@ -1962,6 +1994,7 @@ function adoptRemote(rdoc){
   markPublished();                    /* 받아 온 판을 기준선으로 — 그대로 되돌려 보내지 않게 */
   const n = applyOps(mine);
   invalidateCaches();
+  alSettle();                         /* 다른 기기가 담은 취소 알림이 이쪽 내역의 것일 수 있다 */
   renderAll();
   return n;
 }
@@ -4972,7 +5005,7 @@ armDelete($('bk-restore'), ()=>{
     toast('가계부 백업이 아닌 것 같아요'); return;
   }
   const n = v.entries.length;
-  ['budgets','fixed','billing','assets','categories','methodGroups','entries'].forEach(k=>{
+  ['budgets','fixed','billing','assets','categories','methodGroups','entries','alerts'].forEach(k=>{
     if (v[k] !== undefined) state[k] = v[k];
   });
   state.budgets = state.budgets || {total:0, byCategory:{}};
@@ -4982,6 +5015,201 @@ armDelete($('bk-restore'), ()=>{
   toast(n+'건으로 되살렸어요');
   renderAll(); scheduleSave();
 });
+
+/* ── 카드 알림 자동 입력 ──
+   휴대폰이 담아 둔 카드 알림을 읽어 '확인할 내역'에 올린다. 읽기·중복·취소 계산은 cards.js 에 있다.
+   목록(state.alerts)은 장부와 함께 기기끼리 맞춘다 — 어느 기기로 여러 번 와도 하나가 되게. 알림 글 자체는 올리지 않는다. */
+const APPS_KEY = 'ms-alert-apps';
+let alApps = (()=>{ try { const v = JSON.parse(localStorage.getItem(APPS_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch(e){ return {}; } })();
+let alHeld = [], alEdit = {}, alPulling = false, alSig = '';
+const alOf = id => (state.alerts || []).find(a=>a.id===id);
+const alNew = () => (state.alerts || []).filter(a=>a.st==='new').sort((a,b)=> a.at<b.at?1:a.at>b.at?-1:0);
+const alOp = a => recordOp({t:'alert', a:JSON.parse(JSON.stringify(a))});
+function alWhen(at){ return (+at.slice(5,7))+'/'+(+at.slice(8,10))+' '+at.slice(11,16); }
+
+/* 읽은 결과를 목록에 얹는다. 이미 있는 결제면 새로 생기지 않는다 */
+function alAdd(p){
+  const rec = Object.assign({ id: uid(), v: 1, st: 'new' }, p);
+  const before = JSON.stringify(state.alerts || []);
+  const kept = CARDS.put(state, rec);
+  if (JSON.stringify(state.alerts) !== before) recordOp({t:'alert', a:Object.assign({}, rec)});
+  return kept.id === rec.id;
+}
+/* 취소 알림을 처리한다 — 원래 내역이 분명하면 묻지 않고 지운다 */
+function alSettle(){
+  if (!CARDS) return 0;
+  const done = CARDS.settle(state);
+  done.forEach(x=>{
+    if (x.del) recordOp({t:'del', id:x.del.id});
+    if (x.a) alOp(x.a);
+    alOp(x.c);
+  });
+  if (done.length){ invalidateCaches(); scheduleSave(); }
+  return done.length;
+}
+/* 휴대폰이 담아 둔 알림을 가져온다. 장부에 적힌 것을 확인한 다음에만 원본을 지운다 */
+async function alPull(){
+  if (!CARDS || !PHONE || alPulling) return;
+  alPulling = true;
+  try {
+    const files = await DESK.core.invoke('alerts_list');
+    const used = [], held = []; let added = 0;
+    for (const f of files){
+      let m = null;
+      try { m = JSON.parse(f.data); } catch(e){}
+      if (!m || typeof m.text !== 'string'){ used.push(f.id); continue; }
+      if (m.pkg && alApps[m.pkg] === false){ used.push(f.id); continue; }
+      const p = CARDS.parse(m.text, { at:m.at, pkg:m.pkg, label:m.label });
+      if (!p){ used.push(f.id); continue; }
+      if (m.pkg && alApps[m.pkg] !== true){ held.push({ id:f.id, ask:m.pkg, label:m.label || m.pkg }); continue; }
+      if (p.k === 'unread'){ held.push({ id:f.id, text:m.text, at:m.at }); continue; }
+      if (alAdd(p)) added++;
+      used.push(f.id);
+    }
+    alHeld = held;
+    const gone = alSettle();
+    if (added) scheduleSave();
+    if (used.length && await savedForSure()) await DESK.core.invoke('alerts_ack', { ids: used });
+    if (gone) toast('취소 알림이 와서 '+gone+'건을 지웠어요');
+    else if (added) toast('카드 알림 '+added+'건을 담았어요');
+    if (gone || added) renderAll(); else renderAlerts();
+  } catch(e){ console.warn('카드 알림', e); }
+  finally { alPulling = false; }
+}
+
+/* 확인할 내역에서 고른 값. 고치기 전에는 짐작한 값을 쓴다 */
+function alForm(a){
+  const g = CARDS.guess(state, a), v = alEdit[a.id] || {};
+  const cat = v.cat !== undefined ? v.cat : (g.category ? JSON.stringify([g.category, g.sub]) : '');
+  const met = v.met !== undefined ? v.met : (g.method ? JSON.stringify([g.methodGroup, g.method]) : '');
+  return { shop: v.shop !== undefined ? v.shop : a.shop, amt: v.amt !== undefined ? v.amt : a.amt, cat, met };
+}
+function alConfirm(id){
+  const a = alOf(id); if (!a || a.st !== 'new') return false;
+  const v = alForm(a);
+  if (!(v.amt > 0) || !v.cat || !v.met) return false;
+  const [category, sub] = JSON.parse(v.cat), [methodGroup, method] = JSON.parse(v.met);
+  const e = { id:'al'+a.id, date:a.at.slice(0,10), type:'expense', amount:v.amt, category, sub:sub||'', method, methodGroup,
+              title:v.shop.trim(), memo:a.inst ? '할부 '+a.inst+'개월' : '', fixed:false };
+  const i = state.entries.findIndex(x=>x.id===e.id);
+  if (i>=0) state.entries[i] = e; else state.entries.push(e);
+  state.entries.sort((x,y)=> x.date<y.date?-1:x.date>y.date?1:0);
+  recordOp({t:'entry', e});
+  a.st = 'done'; a.e = e.id; a.v++; alOp(a);
+  delete alEdit[id];
+  return true;
+}
+function alDrop(id){ const a = alOf(id); if (a){ a.st = 'drop'; a.v++; alOp(a); delete alEdit[id]; } }
+function alDone(msg){ alSig = ''; alSettle(); toast(msg); renderAll(); scheduleSave(); }
+
+function renderAlerts(){
+  const box = $('al-box'); if (!box) return;
+  const list = CARDS ? alNew() : [], cut = Date.now() - 14*864e5;
+  const undone = CARDS ? (state.alerts || []).filter(a=>a.k==='cancel' && a.st==='done' && a.was && !a.seen && new Date(a.at) > cut) : [];
+  const show = ui.tab === 'input' && (list.length || undone.length || alHeld.length);
+  box.classList.toggle('hidden', !show);
+  if (!show){ box.innerHTML = ''; alSig = ''; return; }
+  /* 고치는 중에 다른 기기 것을 받아도 치던 칸이 사라지지 않게 */
+  const sig = JSON.stringify([list, undone.map(a=>a.id), alHeld]);
+  if (sig === alSig && box.contains(document.activeElement)) return;
+  alSig = sig;
+  const catOpt = v => '<option value="">분류 선택</option>' + (state.categories.expense||[]).map(c=>
+    [''].concat(c.subs).map(s=>{ const k = JSON.stringify([c.name, s]); return '<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(c.name+(s?' › '+s:''))+'</option>'; }).join('')).join('');
+  const metOpt = v => '<option value="">결제수단 선택</option>' + state.methodGroups.map(g=>
+    g.items.map(m=>{ const k = JSON.stringify([g.name, m]); return '<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(m)+'</option>'; }).join('')).join('');
+  const asks = [...new Map(alHeld.filter(h=>h.ask).map(h=>[h.ask, h.label]))];
+  const ready = list.filter(a=>{ if (a.k!=='pay' || a.chk || CARDS.already(state, a)) return false; const v = alForm(a); return v.amt>0 && v.cat && v.met; });
+  box.innerHTML = '<h2>확인할 내역' + (list.length ? ' ' + list.length + '건' : '') + '</h2>' +
+    asks.map(([pkg, label])=>'<div class="al-row" data-app="'+esc(pkg)+'"><p><b>'+esc(label)+'</b>에서 카드 결제 알림을 찾았어요. 앞으로 이 앱의 결제 알림을 담을까요?</p>' +
+      '<div class="al-btns"><button class="btn-primary" data-do="app-on">담기</button><button class="btn-ghost" data-do="app-off">담지 않기</button></div></div>').join('') +
+    undone.map(a=>'<div class="al-row" data-id="'+esc(a.id)+'"><p>취소 알림이 와서 지웠어요: '+(+a.was.date.slice(5,7))+'월 '+(+a.was.date.slice(8,10))+'일 <b>'+esc(a.was.title||a.shop||'내역')+' '+won(+a.was.amount)+'</b></p>' +
+      '<div class="al-btns"><button class="btn-ghost" data-do="undo">되돌리기</button><button class="btn-ghost" data-do="seen">확인</button></div></div>').join('') +
+    list.map(a=>{
+      const head = '<div class="al-top"><span>'+esc(alWhen(a.at))+(a.iss?' · '+esc(a.iss)+(a.tail?' '+esc(a.tail):''):'')+(a.inst?' · 할부 '+a.inst+'개월':'')+'</span></div>';
+      if (a.k === 'cancel') return '<div class="al-row" data-id="'+esc(a.id)+'">'+head+'<p><b>'+esc(a.shop||'가게 모름')+' '+won(a.amt)+'</b> 취소 알림이 왔는데 어느 내역인지 분명하지 않아요. 내역 탭에서 확인해 주세요.</p>' +
+        '<div class="al-btns"><button class="btn-ghost" data-do="drop">확인했어요</button></div></div>';
+      const v = alForm(a), dup = CARDS.already(state, a);
+      return '<div class="al-row" data-id="'+esc(a.id)+'">'+head+
+        (dup ? '<p class="al-warn">이미 적은 것 같아요: '+esc(dup.title||dup.category)+' '+won(+dup.amount)+'</p>' : '') +
+        (a.chk ? '<p class="al-warn">알림에 금액이 여러 개예요. 금액을 확인해 주세요.</p>' : '') +
+        '<div class="al-two"><input data-f="shop" aria-label="가게" placeholder="가게" maxlength="60" value="'+esc(v.shop)+'">' +
+        '<input data-f="amt" aria-label="금액" inputmode="numeric" value="'+esc(fmtGroups(String(v.amt||'')))+'"></div>' +
+        '<div class="al-two"><select data-f="cat" aria-label="분류">'+catOpt(v.cat)+'</select><select data-f="met" aria-label="결제수단">'+metOpt(v.met)+'</select></div>' +
+        '<div class="al-btns"><button class="btn-primary" data-do="ok">넣기</button><button class="btn-ghost" data-do="drop">버리기</button></div></div>';
+    }).join('') +
+    alHeld.filter(h=>h.text).map(h=>'<div class="al-row" data-file="'+esc(h.id)+'"><p class="al-warn">읽지 못한 카드 알림이에요. 필요하면 직접 적어 주세요.</p><p class="al-raw">'+esc(h.text)+'</p>' +
+      '<div class="al-btns"><button class="btn-ghost" data-do="file-ok">확인했어요</button></div></div>').join('') +
+    (ready.length > 1 ? '<button class="btn-ghost al-all" data-do="all">다 채워진 '+ready.length+'건 한 번에 넣기</button>' : '');
+  box.querySelectorAll('input[data-f="amt"]').forEach(el=>attachThousands(el, false));
+}
+$('al-box').addEventListener('input', ev=>{
+  const f = ev.target.dataset.f, row = ev.target.closest('[data-id]'); if (!f || !row) return;
+  (alEdit[row.dataset.id] = alEdit[row.dataset.id] || {})[f] = f === 'amt' ? amountOf(ev.target) : ev.target.value;
+});
+$('al-box').addEventListener('click', async ev=>{
+  const b = ev.target.closest('[data-do]'); if (!b) return;
+  const act = b.dataset.do, row = b.closest('.al-row'), id = row && row.dataset.id;
+  if (act === 'ok'){
+    if (alConfirm(id)) return alDone('장부에 넣었어요');
+    const a = alOf(id), v = a && alForm(a); if (!a) return renderAll();
+    const miss = !(v.amt>0) ? 'amt' : !v.cat ? 'cat' : 'met';
+    toast({ amt:'금액을 확인해 주세요', cat:'분류를 골라 주세요', met:'결제수단을 골라 주세요' }[miss]);
+    row.querySelector('[data-f="'+miss+'"]').focus();
+  } else if (act === 'drop'){ alDrop(id); alDone('목록에서 뺐어요'); }
+  else if (act === 'all'){
+    const n = alNew().filter(a=>a.k==='pay' && !a.chk && !CARDS.already(state, a) && alConfirm(a.id)).length;
+    alDone(n+'건을 장부에 넣었어요');
+  } else if (act === 'undo'){
+    const c = alOf(id); if (!c) return;
+    const r = CARDS.undo(state, c);
+    if (r.e) recordOp({t:'entry', e:r.e});
+    if (r.a) alOp(r.a);
+    alOp(c); state.entries.sort((x,y)=> x.date<y.date?-1:x.date>y.date?1:0);
+    alDone('되돌렸어요');
+  } else if (act === 'seen'){ const c = alOf(id); if (c){ c.seen = 1; c.v++; alOp(c); alDone('확인했어요'); } }
+  else if (act === 'app-on' || act === 'app-off'){
+    alApps[row.dataset.app] = act === 'app-on'; await alSaveApps(); await alPull();
+  } else if (act === 'file-ok'){
+    try { await DESK.core.invoke('alerts_ack', { ids:[row.dataset.file] }); alHeld = alHeld.filter(h=>h.id !== row.dataset.file); renderAlerts(); } catch(e){ toast('지우지 못했어요'); }
+  }
+});
+async function alSaveApps(){
+  try { localStorage.setItem(APPS_KEY, JSON.stringify(alApps)); } catch(e){}
+  if (window.ChagokPhone) try { await DESK.core.invoke('alerts_off', { apps: Object.keys(alApps).filter(k=>alApps[k]===false) }); } catch(e){}
+}
+function renderAlertSetup(){
+  const el = $('al-set'); if (!el) return;
+  if (!CARDS){ el.textContent = '이 기기에서는 쓸 수 없어요.'; return; }
+  const droid = window.ChagokPhone;
+  if (droid){
+    const on = droid.canRead();
+    el.innerHTML = '<p class="hint">'+(on ? '✓ 알림을 읽고 있어요. 카드 결제 알림이 오면 가계부 맨 위에 담겨요.' : '아직 꺼져 있어요. 휴대폰 설정에서 차곡의 알림 읽기를 허용해 주세요.')+'</p>' +
+      '<button class="btn-ghost" id="al-open" style="width:100%">'+(on ? '알림 읽기 끄기 (휴대폰 설정)' : '휴대폰 설정 열기')+'</button>' +
+      (on ? '' : '<p class="hint">「제한된 설정」이라고 나오면 휴대폰 설정 → 애플리케이션 → 차곡 → 오른쪽 위 ⋮ → <b>제한된 설정 허용</b>을 누른 뒤 다시 열어 주세요.</p>') +
+      '<p class="hint">배터리 설정의 <b>절전 예외 앱</b>에 차곡을 넣어 두면 알림을 놓치지 않아요.</p>' +
+      Object.keys(alApps).map(k=>'<div class="bs-row"><span class="nm">'+esc(droid.appName(k))+'</span><button class="btn-ghost" data-app="'+esc(k)+'">'+(alApps[k] ? '담는 중 · 끄기' : '꺼짐 · 켜기')+'</button></div>').join('');
+    $('al-open').addEventListener('click', ()=>droid.openSettings());
+    el.querySelectorAll('[data-app]').forEach(b=>b.addEventListener('click', async ()=>{ alApps[b.dataset.app] = !alApps[b.dataset.app]; await alSaveApps(); renderAlertSetup(); }));
+  } else if (PHONE){
+    el.innerHTML = '<p class="hint">아이폰의 단축어 앱에서 한 번만 이어 두면, 카드 알림이 올 때 저절로 담겨요. 차곡을 열어 두지 않아도 돼요.</p><ol class="steps">' +
+      ['<b>단축어</b> 앱 → <b>보관함</b> → <b>자동화</b> → 아래 <b>새로운 단축어</b> 단추. 위에 <b>편집</b>이 보이면 눌러요.',
+       '검색 칸 아래 <b>자동화</b> → 내려서 <b>알림</b>을 골라요.',
+       '파란 <b>앱</b>을 눌러 카드 앱을 골라요. 문자로 오면 <b>메시지</b>, 카톡으로 오면 <b>카카오톡</b>. 옆의 <b>+</b>로 여러 앱을 넣을 수 있어요. 「제목 다음을 포함」 줄이 있으면 지워요.',
+       '아래 검색 칸에 <b>차곡</b>을 치고 <b>카드 알림 담기</b>를 골라요.',
+       '파란 <b>알림 내용</b> → <b>변수 선택</b> → 두 칸 사이의 <b>알림</b>(종 그림)을 눌러요. 위에 있는 「단축어 입력」이 아니에요.',
+       '왼쪽 위 <b>‹</b>로 나오면 끝이에요.'].map(x=>'<li>'+x+'</li>').join('') + '</ol>';
+  } else el.innerHTML = '<p class="hint">카드 알림은 아이폰·안드로이드용 차곡이 담아요. 담긴 내역은 기기 맞추기로 여기에도 보이고, 어느 기기에서 넣어도 한 번만 들어가요.</p>';
+}
+$('al-read').addEventListener('click', ()=>{
+  if (!CARDS) return;
+  const p = CARDS.parse($('al-text').value, { at: Date.now() });
+  if (!p || p.k === 'unread'){ toast('카드 결제 글로 읽지 못했어요'); return; }
+  const fresh = alAdd(p), gone = alSettle();
+  $('al-text').value = ''; scheduleSave(); renderAll();
+  toast(gone ? '취소된 내역 '+gone+'건을 지웠어요' : fresh ? '가계부 맨 위에 담았어요' : '이미 담긴 결제예요');
+});
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState === 'visible'){ alPull(); if (ui.tab === 'manage') renderAlertSetup(); } });
+if (PHONE) setInterval(()=>{ if (document.visibilityState === 'visible') alPull(); }, 10000);
 
 /* ── toast ── */
 let toastTimer=null;
@@ -4999,13 +5227,14 @@ const TAB_RENDER = {
   assets: ()=>{ renderBills(); renderAssets(); },
   stats:  ()=>{ renderStats(); },
   report: ()=>{ renderReport(); },
-  manage: ()=>{ renderBudget(); renderFixed(); renderManageChips(); renderBillSetup(); renderInstall(); renderSync(); }
+  manage: ()=>{ renderBudget(); renderFixed(); renderManageChips(); renderBillSetup(); renderAlertSetup(); renderInstall(); renderSync(); }
 };
 function renderAll(){
   invalidateCaches();
   renderHeader(); renderTabs();
   const k = TAB_RENDER[ui.tab] ? ui.tab : 'input';
   TAB_RENDER[k]();
+  renderAlerts();
   /* 시트는 어느 탭에서든 열릴 수 있다 */
   if (k !== 'input' && $('sheet').classList.contains('on')) TAB_RENDER.input();
 }
@@ -5048,6 +5277,8 @@ renderAll();
 if (autoN){ toast('고정지출 '+autoN+'건을 자동으로 넣었어요'); scheduleSave(); }
 /* 다른 기기가 먼저 적어 둔 것이 있으면 받아 온다 */
 if (syncOn()){ setSaveState('받아오는 중…'); syncNow(false); }
+
+alPull();
 
 restoreFocus();                      /* 치던 칸·글자·커서까지 되돌린다 */
 if (ops.length) toast('아직 못 올린 변경 ' + ops.length + '건이 있어요');
