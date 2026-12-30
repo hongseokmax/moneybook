@@ -5,7 +5,7 @@
      DS_TASKS      할 일 표 번호         (비밀값으로 넣는다)
      DS_EVENTS     일정 표 번호          (비밀값으로 넣는다)
      ALLOWED_ORIGIN 앱 주소. 여럿이면 쉼표로 잇는다 (웹, 맥 설치용 앱, 윈도우 설치용 앱)
-   지우기는 일부러 만들지 않았다. */
+   지우기는 노션 휴지통으로 옮기기만 한다. 노션에서 되살릴 수 있다. */
 
 const API = 'https://api.notion.com/v1';
 const VERSION = '2026-03-11';
@@ -215,13 +215,25 @@ async function create(env, kind, req){
   return toItem(kind, pg);
 }
 
-async function change(env, kind, id, req){
+/* 다른 표의 글은 건드리지 못하게, 고치거나 지우기 전에 어느 표 것인지 본다 */
+async function own(env, kind, id){
   if (!ID.test(id)) throw new Fail(400, 'bad_id');
-  const body = await readBody(req);
-  /* 다른 표의 글은 건드리지 못하게, 고치기 전에 어느 표 것인지 본다 */
   const now = await notion(env, 'GET', '/pages/' + id);
   const par = now.parent || {};
   if (bare(par.data_source_id) !== bare(env[KINDS[kind].ds]) || now.in_trash) throw new Fail(404, 'not_found');
+  return now;
+}
+
+async function trash(env, kind, id){
+  await own(env, kind, id);
+  await notion(env, 'PATCH', '/pages/' + id, { in_trash: true });
+  return { id: bare(id), gone: true };
+}
+
+async function change(env, kind, id, req){
+  if (!ID.test(id)) throw new Fail(400, 'bad_id');
+  const body = await readBody(req);
+  const now = await own(env, kind, id);
   const old = now.properties[KINDS[kind].date];
   const props = await buildProps(env, kind, body, old && old.date, false);
   return toItem(kind, await notion(env, 'PATCH', '/pages/' + id, { properties: props }));
@@ -239,6 +251,7 @@ async function route(req, env){
   const w = /^\/v1\/(tasks|events)(?:\/([^/]+))?$/.exec(path);
   if (w && req.method === 'POST' && !w[2]) return create(env, w[1], req);
   if (w && req.method === 'PATCH' && w[2]) return change(env, w[1], w[2], req);
+  if (w && req.method === 'DELETE' && w[2]) return trash(env, w[1], w[2]);
   throw new Fail(404, 'no_route');
 }
 
@@ -253,7 +266,7 @@ export default {
     if (origin) head['Access-Control-Allow-Origin'] = origin;
     if (req.method === 'OPTIONS')
       return new Response(null, { status: 204, headers: { ...head,
-        'Access-Control-Allow-Methods': 'GET, POST, PATCH', 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
         'Access-Control-Max-Age': '86400' } });
     try {
       return new Response(JSON.stringify(await route(req, env)), { status: 200, headers: head });

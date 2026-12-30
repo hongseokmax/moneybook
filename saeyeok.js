@@ -111,9 +111,10 @@ async function ask(method, path, body, useKey){
   return data;
 }
 
-/* 받은 자료에 방금 고친 값을 얹는다 */
+/* 받은 자료에 방금 고친 값을 얹고, 방금 지운 것은 뺀다 */
+const gone = {};
 function lay(list){
-  return list.map(x=>{
+  return list.filter(x => !(Date.now() - gone[x.id] < 60000)).map(x=>{
     const p = patches[x.id];
     if (!p) return x;
     const same = Object.entries(p.fields).every(([k,v]) => x[k] === v);
@@ -124,6 +125,10 @@ function lay(list){
 function put(id, fields){
   const fix = d => { if (d) for (const k of ['tasks','events']) d[k] = d[k].map(x => x.id === id ? Object.assign({}, x, fields) : x); };
   fix(home); Object.values(months).forEach(fix);
+}
+function drop(id){
+  gone[id] = Date.now(); delete patches[id];
+  for (const d of [home, ...Object.values(months)]) if (d) for (const k of ['tasks','events']) d[k] = d[k].filter(x => x.id !== id);
 }
 const grid = m => { const a = m + '-01', s = add(a, -dow(a)); return { from:s, to:add(s,41) }; };
 function week(){ const t = today(), s = add(t, -dow(t)); return { from:s, to:add(s,6) }; }
@@ -344,6 +349,30 @@ function edit(x0){
     h('button', { type:'button', 'data-k':k, onclick:()=>{ kind = k; sync(); } }, k === 'tasks' ? '할 일' : '일정')));
   const msg = h('p', { class:'srv-err', role:'alert' });
   const save = h('button', { class:'srv-primary', type:'submit' }, x ? '저장' : '등록');
+  /* 지우기: 두 번 눌러야 지워지고, 노션 휴지통으로 간다 */
+  let armed = 0;
+  const calm = () => { armed = 0; del.classList.remove('armed'); del.textContent = '삭제'; };
+  const del = x && h('button', { type:'button', class:'srv-del', onclick:async ()=>{
+    if (busy) return;
+    msg.textContent = '';
+    if (!armed){ armed = setTimeout(calm, 4000); del.classList.add('armed'); del.textContent = '한 번 더 누르면 삭제해요'; return; }
+    clearTimeout(armed); calm();
+    if (!navigator.onLine){ msg.textContent = SAY.offline; return; }
+    busy = true; save.disabled = del.disabled = true; del.textContent = '삭제하는 중…';
+    const g = gen;
+    let already = false;
+    try {
+      try { await ask('DELETE', '/v1/' + kind + '/' + x.id); }
+      catch(e){ if (e.code !== 'not_found') throw e; already = true; }
+      busy = false; shut();
+      if (g !== gen) return;
+      drop(x.id); keep(); paint(); toast(already ? '이미 지워진 항목이에요.' : '삭제했어요. 노션 휴지통에서 되살릴 수 있어요.');
+    } catch(e){
+      busy = false; save.disabled = del.disabled = false; calm();
+      if (e.code === 'bad_key'){ shut(); forget(); error = say(e); paint(); return; }
+      msg.textContent = '삭제하지 못했어요. ' + say(e);
+    }
+  } }, '삭제');
   const shut = () => { dlg.close(); dlg.remove(); };
   const close = () => { if (!busy) shut(); };
   const sync = () => { forTask.hidden = kind !== 'tasks'; forEvent.hidden = kind !== 'events';
@@ -388,7 +417,7 @@ function edit(x0){
     forTask, forEvent,
     field('memo','메모',h('textarea', { rows:'2', maxlength:'2000' })),
     msg,
-    h('div', { class:'srv-df' }, x && x.url && /^https:\/\/([\w-]+\.)*notion\.(so|com)\//.test(x.url) && h('a', { href:x.url, target:'_blank', rel:'noopener noreferrer' }, '노션에서 열기'), save));
+    h('div', { class:'srv-df' }, x && x.url && /^https:\/\/([\w-]+\.)*notion\.(so|com)\//.test(x.url) && h('a', { href:x.url, target:'_blank', rel:'noopener noreferrer' }, '노션에서 열기'), save), del);
   const dlg = h('dialog', { class:'srv-dlg', 'aria-labelledby':'srv-dt' }, form);
   dlg.addEventListener('cancel', ev => { if (busy) ev.preventDefault(); });
   dlg.addEventListener('close', () => dlg.remove());

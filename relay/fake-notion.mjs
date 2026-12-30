@@ -50,7 +50,7 @@ export function fakeNotion(){
     if (ctl.fail){ const f = ctl.fail; if (--f.times <= 0) ctl.fail = null; return J({ message: '비밀 내용' }, f.status, f.headers || {}); }
     let m;
     if ((m = /^\/data_sources\/([^/]+)\/query$/.exec(path))){
-      const all = pages.filter(p => p.parent.data_source_id === m[1] && match(p, body.filter));
+      const all = pages.filter(p => !p.in_trash && p.parent.data_source_id === m[1] && match(p, body.filter));
       const s = Number(body.start_cursor || 0), e = s + ctl.pageSize;
       return J({ results: all.slice(s, e), has_more: e < all.length, next_cursor: e < all.length ? String(e) : null });
     }
@@ -64,7 +64,7 @@ export function fakeNotion(){
     if ((m = /^\/pages\/([^/]+)$/.exec(path))){
       const p = pages.find(x => x.id.replace(/-/g, '') === m[1].replace(/-/g, ''));
       if (!p) return J({}, 404);
-      if (o.method === 'PATCH') Object.assign(p.properties, norm(body.properties));
+      if (o.method === 'PATCH'){ if ('in_trash' in body) p.in_trash = body.in_trash; if (body.properties) Object.assign(p.properties, norm(body.properties)); }
       return J(p);
     }
     return J({}, 404);

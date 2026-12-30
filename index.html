@@ -3336,6 +3336,16 @@ $('fab').addEventListener('click', ()=>$('cal-today').click());
 
 /* ── 앱으로 설치 ── */
 const DESK = window.__TAURI__ || null;     /* 설치용 앱 안에서만 있다 */
+/* 아이폰·안드로이드 앱. 스스로 새 버전을 설치할 수 없어 업데이트 단추를 두지 않는다 */
+const PHONE = !!DESK && (/Android|iPhone|iPad/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+/* 안드로이드의 뒤로 단추 — 열린 창이 있으면 그것부터 닫는다. 닫을 것이 없으면 false (MainActivity.kt 가 부른다) */
+if (PHONE) window.chagokBack = ()=>{
+  const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+  if (dlg){ if (dlg.dispatchEvent(new Event('cancel', {cancelable:true})) && dlg.isConnected) dlg.close(); return true; }
+  if (!isWide() && $('sheet').classList.contains('on')){ closeSheet(); return true; }
+  return false;
+};
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', ev=>{
   ev.preventDefault(); deferredPrompt = ev; renderInstall();
@@ -3366,7 +3376,9 @@ function renderInstall(){
   const el = $('install-box');
   if (!el) return;
   if (DESK){
-    el.innerHTML = '<div class="ok">✓ 설치용 차곡' + (deskVer ? ' ' + esc(deskVer) + ' 버전이에요.' : '으로 열려 있어요.') + '</div>' +
+    el.innerHTML = '<div class="ok">✓ 설치용 차곡' + (deskVer ? ' ' + esc(deskVer) + ' 버전이에요.' : '으로 열려 있어요.') + '</div>';
+    if (PHONE) return;
+    el.innerHTML +=
       '<button class="btn-ghost" id="up-check" style="width:100%;margin-top:12px">새 버전 확인</button>';
     $('up-check').addEventListener('click', ()=>checkUpdate(true));
     return;
@@ -3407,7 +3419,8 @@ async function checkUpdate(manual){
     if (v && (manual || v !== upLater)) showUpdate(v);
     else if (manual) toast('지금이 가장 새 버전이에요');
   } catch(e){
-    if (manual) toast('새 버전을 확인하지 못했어요 — 인터넷 연결을 확인해 주세요');
+    /* 공개한 새 버전이 하나도 없을 때도 오류로 온다. 인터넷 문제로 잘못 알리지 않게 나눈다 */
+    if (manual) toast(/valid release JSON/.test(String(e)) ? '아직 공개된 새 버전이 없어요' : '새 버전을 확인하지 못했어요 — 인터넷 연결을 확인해 주세요');
   } finally { upBusy = false; }
 }
 /* 앱이 다시 열리니, 적어 둔 것이 기기에 다 저장된 다음에만 설치한다 */
@@ -3439,9 +3452,11 @@ async function installUpdate(){
 }
 if (DESK){
   DESK.app.getVersion().then(v=>{ deskVer = v; renderInstall(); }).catch(()=>{});
-  document.querySelectorAll('.card > h2').forEach(h=>{ if (h.textContent === '앱으로 설치') h.textContent = '앱 버전 · 업데이트'; });
-  setTimeout(()=>checkUpdate(false), 5000);
-  setInterval(()=>checkUpdate(false), 12*3600*1000);
+  document.querySelectorAll('.card > h2').forEach(h=>{ if (h.textContent === '앱으로 설치') h.textContent = PHONE ? '앱 버전' : '앱 버전 · 업데이트'; });
+  if (!PHONE){
+    setTimeout(()=>checkUpdate(false), 5000);
+    setInterval(()=>checkUpdate(false), 12*3600*1000);
+  }
 }
 
 /* ── 이체와 저축 ──

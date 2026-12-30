@@ -2,5 +2,5 @@ node_modules/
 dist/
 dist-test/
 src-tauri/target/
-src-tauri/gen/
+src-tauri/gen/schemas/
 out/

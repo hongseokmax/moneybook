@@ -86,11 +86,34 @@ test('다른 표의 글은 고칠 수 없다', async () => {
     assert.equal((await go('PATCH', `/v1/${k}/${id}`, { title: 'x' })).status, 404);
   assert.equal(n.log.some(l => l.method === 'PATCH'), false);
 });
-test('휴지통 글, 이상한 번호, 지우기는 거절', async () => {
+test('휴지통 글, 이상한 번호는 거절', async () => {
   const { go, n } = setup(); n.pages[0].in_trash = true;
   assert.equal((await go('PATCH', '/v1/tasks/' + n.pages[0].id, { done: true })).status, 404);
   assert.equal((await go('PATCH', '/v1/tasks/..%2Fusers', { done: true })).status, 400);
-  assert.equal((await go('DELETE', '/v1/tasks/' + n.pages[1].id)).status, 404);
+});
+test('지우면 그 글 하나만 휴지통으로 가고, 나머지는 그대로다', async () => {
+  const { go, n } = setup();
+  for (const [k, ds] of [['tasks', T], ['events', E]]){
+    const p = n.pages.find(x => x.parent.data_source_id === ds), kept = n.pages.filter(x => !x.in_trash).length;
+    const props = JSON.stringify(p.properties);
+    assert.equal((await go('DELETE', `/v1/${k}/${p.id}`)).status, 200);
+    assert.deepEqual(n.log.at(-1).body, { in_trash: true });
+    assert.equal(p.in_trash, true); assert.equal(JSON.stringify(p.properties), props);
+    assert.equal(n.pages.filter(x => !x.in_trash).length, kept - 1);
+    assert.equal((await go('GET', range + '&open=1')).json[k].some(x => x.id === p.id.replace(/-/g, '')), false);
+    assert.equal((await go('DELETE', `/v1/${k}/${p.id}`)).status, 404);
+  }
+});
+test('다른 표의 글, 이상한 번호, 번호 없는 지우기, 틀린 암호는 지우지 못한다', async () => {
+  const { go, n } = setup();
+  const other = n.add('dddddddd-0000-4000-8000-000000000009', {});
+  assert.equal((await go('DELETE', '/v1/events/' + other.id)).status, 404);
+  assert.equal((await go('DELETE', '/v1/events/' + n.pages[0].id)).status, 404);
+  assert.equal((await go('DELETE', '/v1/tasks/..%2Fusers')).status, 400);
+  for (const p of ['/v1/tasks', '/v1/tasks/', '/v1/data']) assert.equal((await go('DELETE', p)).status, 404);
+  assert.equal((await go('DELETE', '/v1/tasks/' + n.pages[0].id, undefined, { Authorization: 'Bearer x' })).status, 401);
+  assert.equal(n.log.some(l => l.method === 'PATCH'), false);
+  assert.match((await go('OPTIONS', '/v1/tasks/x')).headers.get('Access-Control-Allow-Methods'), /DELETE/);
 });
 test('등록하고 모르는 칸·선택지·빈 이름은 거절', async () => {
   const { go, n } = setup(); const c = n.pages.length;
