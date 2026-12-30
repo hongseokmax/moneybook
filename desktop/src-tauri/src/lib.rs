@@ -1,5 +1,9 @@
 use tauri_plugin_dialog::DialogExt;
 
+/// 카드 알림. 휴대폰에서만 담긴다.
+#[cfg(any(mobile, test))]
+mod alerts;
+
 /// 새 버전 확인과 설치. 맥과 윈도우에서만 쓴다. 휴대폰 앱은 스스로를 바꿔 설치할 수 없다.
 #[cfg(desktop)]
 mod update {
@@ -119,7 +123,12 @@ pub fn run() {
     #[cfg(mobile)]
     let builder = builder
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![save_file]);
+        .invoke_handler(tauri::generate_handler![
+            save_file,
+            alerts::alerts_list,
+            alerts::alerts_ack,
+            alerts::alerts_off
+        ]);
 
     builder
         .run(tauri::generate_context!())

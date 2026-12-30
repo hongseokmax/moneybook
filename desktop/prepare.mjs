@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const web = new URL('../', import.meta.url), test = process.argv.includes('--test');
 /* 시험용 화면이 실제 앱에 섞이지 않게 폴더를 나눈다 */
 const dist = new URL(test ? './dist-test/' : './dist/', import.meta.url);
-const FILES = ['index.html', 'saeyeok.js', 'saeyeok.css', 'manifest.webmanifest',
+const FILES = ['index.html', 'cards.js', 'saeyeok.js', 'saeyeok.css', 'manifest.webmanifest',
   'pret-r.woff2', 'pret-b.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });

@@ -17,6 +17,7 @@
 		81A8792A5D492A952CD566E3 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B3FA33F6127B1172DF3B6B8 /* UIKit.framework */; };
 		A20053279A4850EAE4F2E4D2 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BF0D70C608EF305A0A10B0D9 /* Security.framework */; };
 		A7CD915DD6F53389257B05AC /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = B8360841B31414270292B10D /* main.mm */; };
+		AFBEB4FBF983EC4123885BDE /* CardAlertIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5816418CCD472B24A05ED2C5 /* CardAlertIntent.swift */; };
 		D3983867C1306DD491B81F07 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BFAFA9B6C6EFE7478FE49893 /* CoreGraphics.framework */; };
 		D9BDD51B46E071D545B6DB56 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 60E7D12657CA1E824AE1E8A3 /* QuartzCore.framework */; };
 /* End PBXBuildFile section */
@@ -25,6 +26,7 @@
 		10D865B00732A4CAF83C490A /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		15CF696625C00AEF8BBCD71B /* chagok_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = chagok_iOS.entitlements; sourceTree = "<group>"; };
 		403F6FF80106B8FE6E168E9D /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
+		5816418CCD472B24A05ED2C5 /* CardAlertIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardAlertIntent.swift; sourceTree = "<group>"; };
 		5B3FA33F6127B1172DF3B6B8 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		60E7D12657CA1E824AE1E8A3 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		89F1DAEAB64E81EFD981B392 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -40,6 +42,7 @@
 		BFAFA9B6C6EFE7478FE49893 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		D48B306A32B3CBFB3640D12F /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		DCAD9A81A5AD80C0E9417102 /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
+		E444DC768D006519BA3BB9FF /* alerts.rs */ = {isa = PBXFileReference; path = alerts.rs; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -96,6 +99,7 @@
 		257B5FAFB2143D39AC6D4DF6 /* chagok */ = {
 			isa = PBXGroup;
 			children = (
+				5816418CCD472B24A05ED2C5 /* CardAlertIntent.swift */,
 				B8360841B31414270292B10D /* main.mm */,
 				7306BBE34600F5154A0C01A4 /* bindings */,
 			);
@@ -143,6 +147,7 @@
 		CA28756EDBFC8641F0A38F9F /* src */ = {
 			isa = PBXGroup;
 			children = (
+				E444DC768D006519BA3BB9FF /* alerts.rs */,
 				90A2EA87DC8B1D75DD70854B /* lib.rs */,
 				DCAD9A81A5AD80C0E9417102 /* main.rs */,
 			);
@@ -150,14 +155,14 @@
 			path = ../../src;
 			sourceTree = "<group>";
 		};
-		"TEMP_75E0EDFD-AF48-4EEF-AAB8-F3BAF9C5CFEC" /* x86_64 */ = {
+		"TEMP_B5DC6423-DE3F-4057-BB77-BE1629067BE5" /* x86_64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			path = x86_64;
 			sourceTree = "<group>";
 		};
-		"TEMP_C1C02819-DD18-4498-99F4-5C8EE160151E" /* arm64 */ = {
+		"TEMP_CC6277E1-2D8C-48CF-B460-88793ED8F5B7" /* arm64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -259,6 +264,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AFBEB4FBF983EC4123885BDE /* CardAlertIntent.swift in Sources */,
 				A7CD915DD6F53389257B05AC /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -278,6 +284,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
+				EXECUTABLE_NAME = chagok;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"\".\"",
@@ -290,7 +297,6 @@
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.hongseokmax.chagok;
-				EXECUTABLE_NAME = chagok;
 				PRODUCT_NAME = "차곡";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -429,6 +435,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
+				EXECUTABLE_NAME = chagok;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"\".\"",
@@ -441,7 +448,6 @@
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.hongseokmax.chagok;
-				EXECUTABLE_NAME = chagok;
 				PRODUCT_NAME = "차곡";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";

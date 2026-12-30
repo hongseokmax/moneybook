@@ -26,6 +26,17 @@
             </intent-filter>
         </activity>
 
+        <!-- 카드 결제 알림을 읽어 '확인할 내역'에 담는다. 사용자가 휴대폰 설정에서 허용해야만 켜진다 -->
+        <service
+            android:name=".CardAlertListener"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"
